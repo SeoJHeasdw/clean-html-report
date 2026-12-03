@@ -1,0 +1,12 @@
+/* corporate — review / approval report. A white sheet on a light desk: answer first (headline, summary),
+   sections opened by a heavy rule, tables and charts without boxes. The base design system is this template. */
+:root{--content-w:920px;--bg:#eceef1}
+[data-theme="dark"]{--bg:#060708}
+body{padding:36px 16px 56px}
+.page{border:1px solid #dcdfe4;border-top:4px solid var(--accent)}
+[data-theme="dark"] .page{border-color:var(--line);border-top-color:var(--accent)}
+.rh-eyebrow{display:inline-flex;align-items:center;gap:9px}
+.sec-h.l1 .num{min-width:1.2em}
+.rf{background:var(--surface-2);border-top:1px solid var(--line);margin:64px 0 0;padding:20px var(--pad-x) 28px}
+@media (max-width:860px){body{padding:0}.page{border-left:0;border-right:0}}
+@media print{body{padding:0}.page{border:0}.rf{background:none}}

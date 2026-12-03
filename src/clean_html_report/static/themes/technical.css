@@ -1,0 +1,48 @@
+/* technical — blueprint. Navy drafting-grid header, mono labels and numbers, figures in a drawing frame,
+   dark code. For code comparison, incident and design reviews. */
+:root{--content-w:940px;--bg:#e6e9ee;--rule:#0b1a2e;--radius:6px;--radius-sm:4px;--bp:#0b1a2e;
+  --bp-grid:rgba(140,172,210,.13);--bp-ink:#eef3f9;--bp-ink-2:#9fb2c8;--bp-ink-3:#6f86a1}
+[data-theme="dark"]{--bg:#05070a;--rule:#cfd8e3}
+body{padding:32px 16px 56px}
+.page{border:1px solid #d3d8df}
+[data-theme="dark"] .page{border-color:var(--line)}
+.rh{background-color:var(--bp);color:var(--bp-ink);
+  background-image:linear-gradient(var(--bp-grid) 1px,transparent 1px),linear-gradient(90deg,var(--bp-grid) 1px,transparent 1px);
+  background-size:24px 24px;background-position:-1px -1px}
+.rh-inner{padding:46px var(--pad-x) 34px}
+.rh-eyebrow{font-size:13px;font-weight:650;color:#7cd0e3}
+.rh-eyebrow::before{content:"";display:inline-block;width:7px;height:7px;border:1.5px solid currentColor;margin-right:9px;transform:translateY(-1px)}
+.rh-title{color:#fff;font-size:34px}
+.rh-sub{color:var(--bp-ink-2)}
+.rh-headline{color:#fff;border-top-color:#7cd0e3;border-top-width:1.5px}
+.rh-facts{border-color:rgba(140,172,210,.3)}
+.rh-facts dt{font-size:12px;color:var(--bp-ink-3)}
+.rh-facts dd{color:var(--bp-ink)}
+.rh-inner code{background:rgba(140,172,210,.16);color:inherit}
+.rh-tags li{background:rgba(140,172,210,.12);color:#c9d6e5;font-family:var(--font-mono);font-size:12px}
+.rh-tags li::before{content:"#";opacity:.55}
+.summary-h,.toc-h{color:var(--accent-text)}
+.toc .num{font-family:var(--font-mono);font-weight:600;font-size:13px}
+.sec.l1{border-top-width:1.5px}
+.sec-h .num{font-family:var(--font-mono);font-weight:600}
+.sec-h.l1 .num{font-size:.62em;color:var(--accent-text);border:1px solid var(--accent-line);border-radius:4px;padding:2px 7px;
+  transform:translateY(-3px)}
+.sec-h.l2 .num{font-size:.82em}
+/* figures sit in a drawing frame */
+.chart,.rel{border:1px dashed var(--line-2);border-radius:var(--radius);padding:16px 18px}
+.rel-svg .node rect.box{stroke:var(--ink-3)}
+.tbl td.num{font-family:var(--font-mono);font-size:13.5px}
+.kpi-value{font-family:var(--font-mono);font-weight:650;letter-spacing:-.04em;font-size:30px}
+.kpi-unit{font-family:var(--font-sans)}
+.tl-time{font-family:var(--font-mono);font-size:12.5px;font-weight:500}
+.q-n{font-family:var(--font-mono);font-weight:700;font-size:14px}
+.code-block{background:#0b1a2e;border-color:#0b1a2e}
+.code-head{border-color:#1b2c45;color:#6f86a1}
+.code-lang{color:#7cd0e3}
+.code-block pre{color:#e3eaf3}
+.copy{border-color:#2a3d58;color:#9fb2c8}
+.code-block .code-cap{color:#9fb2c8}
+.diff{border-color:var(--ink-3)}
+.rf{font-size:12px;background:var(--surface-2);margin:64px 0 0;padding:20px var(--pad-x) 28px}
+@media (max-width:860px){body{padding:0}.page{border-left:0;border-right:0}}
+@media print{body{padding:0}.page{border:0}.rh{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

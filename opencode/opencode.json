@@ -1,0 +1,15 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "clean-html-report": {
+      "type": "local",
+      "command": ["C:/tools/clean-html-report/.venv/Scripts/clean-html-report.exe"],
+      "environment": {
+        "CLEAN_REPORT_OUTPUT_DIR": "C:/reports",
+        "CLEAN_REPORT_OPEN": "1"
+      },
+      "enabled": true,
+      "timeout": 20000
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "title": "정산 모듈 레거시 ↔ 신규 코드 대조",
+  "subtitle": "SettlementService.java · 동작 차이와 회귀 위험 점검",
+  "template": "technical",
+  "organization": "정산개발파트",
+  "author": "코드리뷰 에이전트",
+  "version": "PR #482",
+  "status": "검토중",
+  "meta": {
+    "AS-IS": "legacy/SettlementService.java",
+    "TO-BE": "new/SettlementService.java",
+    "기준 브랜치": "release/2026.12",
+    "리뷰 범위": "public 메서드 5개"
+  },
+  "headline": "이대로 배포하면 정산 대사가 기대값과 어긋납니다. 대사 기대값을 먼저 갱신하고, 비어 있는 신규 분기 테스트를 채운 뒤 배포해야 합니다.",
+  "summary": [
+    "공개 메서드 5개 중 **4개의 동작이 바뀝니다**. 3개는 금액 계산 결과에 직접 영향을 줍니다.",
+    "수수료율이 **3.5% → 3.2%** 로 내려가고 가맹점별 정책(`FeePolicy`)이 우선 적용됩니다. 원 단위 반올림(HALF_UP)도 추가됐습니다.",
+    "`refund()`가 부분 환불액을 빼도록 바뀌었습니다. **정산 대사 배치와 기대값이 달라지므로** 배포 전에 대사 기준을 맞춰야 합니다."
+  ],
+  "blocks": [
+    {"type": "kpi", "items": [
+      {"label": "변경 라인", "value": "+15 / −10", "delta_label": "39 → 44줄"},
+      {"label": "동작 변경 메서드", "value": "4", "unit": "/ 5", "status": "warning"},
+      {"label": "금액 영향", "value": "3", "unit": "개", "status": "danger", "delta_label": "settle · refund · format"},
+      {"label": "테스트 커버리지", "value": "62", "unit": "%", "delta": "-9%p", "delta_label": "신규 분기 미커버"}
+    ]},
+
+    {"type": "heading", "text": "코드 대조", "lead": "수수료 계산, 환불, 금액 포맷 세 곳이 바뀌었고 모두 정산 금액에 닿습니다."},
+    {"type": "diff", "title": "SettlementService.java", "language": "java",
+     "left_path": "data/code/legacy/SettlementService.java", "right_path": "data/code/new/SettlementService.java",
+     "left_title": "AS-IS (legacy)", "right_title": "TO-BE (new)", "context": 2},
+
+    {"type": "heading", "text": "메서드별 동작 차이", "lead": "공개 메서드 5개 중 4개의 결과가 달라집니다. 그대로인 것은 `isSettlementDay()` 하나뿐입니다."},
+    {"type": "compare", "title": "공개 메서드 동작 대조", "left_title": "AS-IS", "right_title": "TO-BE",
+     "rows": [
+       {"item": "`settle()` 수수료율", "asis": "고정 3.5%", "tobe": "FeePolicy 우선, 기본 3.2%", "status": "차이", "note": "가맹점별 계약 요율 반영"},
+       {"item": "`settle()` 반올림", "asis": "없음 (소수점 유지)", "tobe": "원 단위 HALF_UP", "status": "차이", "note": "건당 최대 ±0.5원"},
+       {"item": "`settle()` 상태 비교", "asis": "\"DONE\".equals (문자열)", "tobe": "OrderStatus.DONE == (enum)", "status": "주의", "note": "Order.getStatus() 반환 타입 변경 필요"},
+       {"item": "`refund()`", "asis": "전체 금액 반환", "tobe": "부분 환불액 차감", "status": "차이", "note": "대사 배치 기대값 변경"},
+       {"item": "`format()`", "asis": "1234567.00", "tobe": "1,234,567", "status": "차이", "note": "소수점 절삭 → 화면/엑셀 출력 영향"},
+       {"item": "`isSettlementDay()`", "asis": "매월 10일", "tobe": "매월 10일", "note": "변경 없음"}
+     ]},
+
+    {"type": "callout", "variant": "danger", "title": "배포 차단 이슈",
+     "text": "`Order.getStatus()`가 아직 `String`을 반환하면 `OrderStatus.DONE == o.getStatus()`는 **컴파일 오류**가 납니다. 같은 PR에서 `Order`의 반환 타입이 enum으로 바뀌었는지 확인해야 합니다."},
+
+    {"type": "heading", "text": "금액 영향 시뮬레이션", "lead": "수수료율 인하로 샘플 3곳 모두 정산액이 늘고, 합계 차이는 약 31.9만원입니다."},
+    {"type": "table", "title": "샘플 가맹점 3곳 · 11월 거래 기준", "columns": ["가맹점", "거래액", "AS-IS 정산액", "TO-BE 정산액", "차이", "비고"],
+     "rows": [
+       ["M-1001 (일반)", "52,300,000", "50,469,500", "50,626,400", "+156,900", "기본 요율 3.2%"],
+       ["M-2040 (특약)", "18,750,000", "18,093,750", "18,243,750", "+150,000", "계약 요율 2.7%"],
+       ["M-3307 (소액)", "4,120,510", "3,976,292.15", "3,988,654", "+12,361.85", "AS-IS는 소수점(0.15원) 유지"],
+       ["합계", "75,170,510", "72,539,542.15", "72,858,804", "+319,261.85", ""]
+     ],
+     "total_row": true,
+     "caption": "가상 데이터. 실제 영향은 대사 배치 결과로 확인합니다."},
+
+    {"type": "heading", "text": "확인 · 후속 작업", "lead": "질문 3건에 답을 받아야 남은 체크리스트 4개를 닫을 수 있습니다."},
+    {"type": "questions", "title": "작성자에게 확인할 사항", "width": "half", "items": [
+      {"question": "부분 환불 건은 대사 배치에서도 차감하나요?", "to": "정산 배치 담당", "priority": "high"},
+      {"question": "FeePolicy 조회 실패 시 기본 요율로 fallback 하나요?", "context": "현재는 예외가 그대로 올라갑니다.", "to": "PR 작성자", "priority": "medium"},
+      {"question": "format() 변경이 엑셀 다운로드에도 적용되나요?", "to": "화면 개발", "priority": "low"}
+    ]},
+    {"type": "checklist", "title": "머지 전 체크리스트", "width": "half", "items": [
+      {"text": "Order.getStatus() enum 전환 확인", "done": true, "owner": "정산개발"},
+      {"text": "refund() 부분 환불 단위 테스트 추가", "done": false, "owner": "PR 작성자", "due": "12/05"},
+      {"text": "FeePolicy 장애 시 fallback 테스트", "done": false, "owner": "PR 작성자", "due": "12/05"},
+      {"text": "대사 배치 기대값 갱신", "done": false, "owner": "정산 배치", "due": "12/08"},
+      {"text": "11월 거래분으로 섀도 정산 비교", "done": false, "owner": "QA", "due": "12/09"}
+    ]}
+  ],
+  "footer": "자동 생성된 코드 대조 보고서 · 판단은 리뷰어가 합니다"
+}

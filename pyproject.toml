@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clean-html-report"
+version = "0.2.0"
+description = "Local MCP server that turns structured JSON / Markdown into polished, self-contained HTML reports (offline-safe)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT (code); bundled fonts: SIL OFL 1.1" }
+dependencies = [
+  "mcp>=1.10",
+  "jinja2>=3.1",
+  "markdown-it-py>=3.0",
+  "openpyxl>=3.1",
+  "fonttools>=4.40",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+clean-html-report = "clean_html_report.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+clean_html_report = ["templates/*.j2", "static/*.css", "static/*.js", "static/themes/*.css", "fonts/*.xz", "fonts/*.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,380 @@
+{%- macro icon(name) -%}
+{%- if name == 'good' -%}<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.25"/><path d="M6.4 10.3l2.5 2.5 4.7-5.1"/></svg>
+{%- elif name == 'warn' -%}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.9 18.2 17H1.8z" stroke-linejoin="round"/><path d="M10 8.2v3.9"/><circle class="fill" cx="10" cy="14.4" r=".9"/></svg>
+{%- elif name == 'crit' -%}<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.25"/><path d="M7.3 7.3l5.4 5.4M12.7 7.3l-5.4 5.4"/></svg>
+{%- elif name == 'note' -%}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 2.8h9v14.4L10 14.3l-4.5 2.9z" stroke-linejoin="round"/></svg>
+{%- else -%}<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.25"/><path d="M10 9.2v5"/><circle class="fill" cx="10" cy="6.4" r=".95"/></svg>
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro block_title(b, vm) -%}
+{%- if b.title or vm.fig_label -%}<div class="blk-title">{% if vm.fig_label %}<span class="fig-n">{{ vm.fig_label }}</span>{% endif %}{{ b.title|mdi }}</div>{%- endif -%}
+{%- endmacro -%}
+
+{%- macro render_block(vm) -%}
+{%- set b = vm.b -%}
+{%- if b.type == 'heading' -%}
+{%- set tag = 'h' ~ (b.level + 1) -%}
+<div class="blk sec l{{ b.level }} w-full">
+  <{{ tag }} id="{{ b.id }}" class="sec-h l{{ b.level }}">{% if b.num %}<span class="num">{{ b.num }}</span>{% endif %}<span class="sec-t">{{ b.text|mdi }}</span></{{ tag }}>
+  {%- if b.lead %}<p class="sec-lead">{{ b.lead|mdi }}</p>{% endif %}
+</div>
+{%- elif b.type == 'markdown' -%}
+<div class="blk md {{ vm.cls }}">{{ vm.html }}</div>
+{%- elif b.type == 'kpi' -%}
+<div class="blk kpis {{ vm.cls }}">
+  {%- if b.title %}<div class="blk-title">{{ b.title|mdi }}</div>{% endif %}
+  <div class="kpi-grid" style="--cols:{{ vm.cols }}">
+  {%- for it in b['items'] %}
+    <div class="kpi{% if it.tone %} t-{{ it.tone }}{% endif %}">
+      <div class="kpi-label">{% if it.tone %}<i class="dot d-{{ it.tone }}" aria-hidden="true"></i>{% endif %}{{ it.label|mdi }}</div>
+      <div class="kpi-row">
+        <div class="kpi-value">{{ it.value }}{% if it.unit %}<span class="kpi-unit">{{ it.unit }}</span>{% endif %}</div>
+        {{ vm.sparks[loop.index0] }}
+      </div>
+      {%- if it.delta %}
+      <div class="kpi-delta dt-{{ it.delta_tone }}"><span class="pill"><span class="arr" aria-hidden="true">{% if it.delta_dir == 'up' %}▲{% elif it.delta_dir == 'down' %}▼{% else %}–{% endif %}</span>{{ it.delta }}</span>{% if it.delta_label %}<span class="dl">{{ it.delta_label }}</span>{% endif %}</div>
+      {%- elif it.delta_label %}
+      <div class="kpi-delta"><span class="dl">{{ it.delta_label }}</span></div>
+      {%- endif %}
+      {%- if it.note %}<div class="kpi-note">{{ it.note|mdi }}</div>{% endif %}
+    </div>
+  {%- endfor %}
+  </div>
+</div>
+{%- elif b.type == 'chart' -%}
+{%- set c = vm.chart -%}
+<figure class="blk card chart k-{{ c.kind }} {{ vm.cls }}">
+  <div class="ch-head">
+    <div class="ch-titles">
+      {%- if vm.fig_label %}<span class="fig-n">{{ vm.fig_label }}</span>{% endif -%}
+      {%- if b.title %}<span class="ch-title">{{ b.title|mdi }}</span>{% endif -%}
+      {%- if b.subtitle %}<span class="ch-sub">{{ b.subtitle|mdi }}</span>{% endif -%}
+    </div>
+    {%- if b.unit %}<span class="ch-unit">{{ S.unit }}: {{ b.unit }}</span>{% endif %}
+  </div>
+  {%- if c.legend %}
+  <ul class="legend">{% for l in c.legend %}<li><i class="key k-{{ l.kind }} {{ l.cls }}" aria-hidden="true"></i>{{ l.name }}</li>{% endfor %}</ul>
+  {%- endif %}
+  {%- if c.kind == 'donut' %}
+  <div class="donut-wrap">
+    <div class="donut-svg">{{ c.svg }}</div>
+    <ul class="parts">{% for p in c.parts %}<li><i class="key k-bar {{ p.cls }}" aria-hidden="true"></i><span class="pn">{{ p.name }}</span><span class="pv">{{ p.value }}</span><span class="ps">{{ p.share }}</span></li>{% endfor %}</ul>
+  </div>
+  {%- elif c.kind == 'segment' %}
+  <div class="plot">{{ c.svg }}</div>
+  <ul class="legend seg-legend">{% for p in c.parts %}<li><i class="key k-bar {{ p.cls }}" aria-hidden="true"></i>{{ p.name }}<span class="pv">{{ p.value }}{% if not p.printed %} · {{ p.share }}{% endif %}</span></li>{% endfor %}</ul>
+  {%- else %}
+  <div class="plot">{{ c.svg }}</div>
+  {%- endif %}
+  {%- if b.caption %}<p class="ch-cap">{{ b.caption|mdi }}</p>{% endif %}
+  <details class="ch-data no-print"><summary>{{ S.view_data }}</summary>
+    <div class="tbl-wrap"><table class="tbl compact">
+      <thead><tr>{% for h in c.table.columns %}<th class="{{ 'a-left' if loop.first else 'a-right' }}">{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in c.table.rows %}<tr>{% for cell in row %}<td class="{{ 'a-left' if loop.first else 'a-right num' }}">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+</figure>
+{%- elif b.type == 'table' -%}
+<div class="blk tbl-block {{ vm.cls }}">
+  {{ block_title(b, vm) }}
+  <div class="tbl-wrap"><table class="tbl{% if b.compact %} compact{% endif %}{% if b.total_row %} has-total{% endif %}" data-sortable>
+    <thead><tr>{% for col in b.columns %}<th class="a-{{ vm.aligns[loop.index0] }}">{{ col.label|mdi }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {%- for row in vm.rows_vm %}
+      <tr{% if b.total_row and loop.last %} class="total"{% endif %}>{% for cell in row %}<td class="a-{{ vm.aligns[loop.index0] }}{% if cell.num %} num{% endif %}">{{ cell.html }}</td>{% endfor %}</tr>
+    {%- endfor %}
+    </tbody>
+  </table></div>
+  {%- if b.caption %}<p class="tbl-cap">{{ b.caption|mdi }}</p>{% endif %}
+</div>
+{%- elif b.type == 'callout' -%}
+<aside class="blk callout c-{{ b.tone }} {{ vm.cls }}">
+  <div class="co-icon">{{ icon(b.tone) }}</div>
+  <div class="co-body">
+    <div class="co-title">{{ (b.title or vm.default_title)|mdi }}</div>
+    {%- if b.text %}<div class="md">{{ vm.html }}</div>{% endif %}
+  </div>
+</aside>
+{%- elif b.type == 'checklist' -%}
+<div class="blk checklist {{ vm.cls }}">
+  {%- if b.title %}<div class="blk-title">{{ b.title|mdi }}</div>{% endif %}
+  <ul class="cl">
+  {%- for it in b['items'] %}
+    <li class="{{ 'done' if it.done else 'open' }}">
+      <span class="cb" aria-label="{{ S.done if it.done else S.todo }}">{% if it.done %}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.6 8.4l2.9 2.9 5.9-6.4"/></svg>{% endif %}</span>
+      <span class="cl-t">{{ it.text|mdi }}</span>
+      <span class="cl-meta">
+        {%- if it.status %}{{ badge(it.status, status_of(it.status) or 'warn') }}{% endif -%}
+        {%- if it.owner %}<span class="cl-m">{{ S.owner }} · {{ it.owner }}</span>{% endif -%}
+        {%- if it.due %}<span class="cl-m">{{ S.due }} · {{ it.due }}</span>{% endif -%}
+      </span>
+    </li>
+  {%- endfor %}
+  </ul>
+</div>
+{%- elif b.type == 'timeline' -%}
+<div class="blk timeline {{ vm.cls }}">
+  {%- if b.title %}<div class="blk-title">{{ b.title|mdi }}</div>{% endif %}
+  <ol class="tl">
+  {%- for it in b['items'] %}
+    <li class="tl-i{% if it.tone %} t-{{ it.tone }}{% endif %}">
+      <div class="tl-time">{{ it.time }}</div>
+      <div class="tl-dot" aria-hidden="true"></div>
+      <div class="tl-body">
+        <div class="tl-title">{{ it.title|mdi }}{% if it.status %} {{ badge(it.status, it.tone) }}{% endif %}</div>
+        {%- if it.text %}<div class="tl-text">{{ it.text|mdi }}</div>{% endif %}
+      </div>
+    </li>
+  {%- endfor %}
+  </ol>
+</div>
+{%- elif b.type == 'code' -%}
+<div class="blk code-block {{ vm.cls }}">
+  <div class="code-head"><span class="code-lang">{{ b.language or 'text' }}</span>{% if b.title %}<span class="code-title">{{ b.title }}</span>{% endif %}<button type="button" class="copy no-print" data-action="copy">copy</button></div>
+  <pre><code>{{ b.code }}</code></pre>
+  {%- if b.caption %}<p class="code-cap">{{ b.caption|mdi }}</p>{% endif %}
+</div>
+{%- elif b.type == 'quote' -%}
+<figure class="blk quote {{ vm.cls }}">
+  <blockquote>{{ b.text|md }}</blockquote>
+  {%- if b.author %}<figcaption><strong>{{ b.author }}</strong>{% if b.source %}<span>{{ b.source }}</span>{% endif %}</figcaption>{% endif %}
+</figure>
+{%- elif b.type == 'progress' -%}
+<div class="blk progress {{ vm.cls }}">
+  {%- if b.title %}<div class="blk-title">{{ b.title|mdi }}</div>{% endif %}
+  <ul class="pg">
+  {%- for it in b['items'] %}
+    <li class="pg-i{% if it.tone %} t-{{ it.tone }}{% endif %}">
+      <div class="pg-top"><span class="pg-l">{% if it.tone %}<i class="dot d-{{ it.tone }}" aria-hidden="true"></i>{% endif %}{{ it.label|mdi }}</span><span class="pg-v">{{ it.display }}</span></div>
+      <div class="pg-track" role="progressbar" aria-valuenow="{{ it.pct }}" aria-valuemin="0" aria-valuemax="100"><div class="pg-fill" style="width:{{ it.pct }}%"></div></div>
+      {%- if it.note %}<div class="pg-note">{{ it.note|mdi }}</div>{% endif %}
+    </li>
+  {%- endfor %}
+  </ul>
+</div>
+{%- elif b.type == 'cards' -%}
+<div class="blk cards-block {{ vm.cls }}">
+  {%- if b.title %}<div class="blk-title">{{ b.title|mdi }}</div>{% endif %}
+  <div class="cards" style="--cols:{{ vm.cols }}">
+  {%- for it in b['items'] %}
+    <div class="crd{% if it.tone %} t-{{ it.tone }}{% endif %}">
+      {%- if it.icon or it.tag or it.status %}
+      <div class="crd-top">{% if it.icon %}<span class="crd-ic">{{ it.icon }}</span>{% endif %}{% if it.tag %}<span class="crd-tag">{{ it.tag }}</span>{% endif %}{% if it.status %}{{ badge(it.status, it.tone) }}{% endif %}</div>
+      {%- endif %}
+      {%- if it.title %}<div class="crd-title">{{ it.title|mdi }}</div>{% endif %}
+      {%- if it.value %}<div class="crd-value">{{ it.value }}</div>{% endif %}
+      {%- if it.text %}<div class="crd-text md">{{ it.text|md }}</div>{% endif %}
+    </div>
+  {%- endfor %}
+  </div>
+</div>
+{%- elif b.type == 'image' -%}
+<figure class="blk image {{ vm.cls }}">
+  <img src="{{ vm.src }}" alt="{{ b.alt }}" loading="lazy"{% if b.max_width %} style="max-width:{{ b.max_width|int }}px"{% endif %}>
+  {%- if b.caption or vm.fig_label %}<figcaption>{% if vm.fig_label %}<span class="fig-n">{{ vm.fig_label }}</span>{% endif %}{{ b.caption|mdi }}</figcaption>{% endif %}
+</figure>
+{%- elif b.type == 'diff' -%}
+{%- set d = vm.d -%}
+<div class="blk diff {{ vm.mode }} {{ vm.cls }}">
+  <div class="diff-head">
+    <span class="dt">{{ b.title|mdi if b.title else (b.left_title ~ ' → ' ~ b.right_title) }}</span>
+    {%- if b.language %}<span class="code-lang">{{ b.language }}</span>{% endif %}
+    <span class="diff-stat"><span class="a">+{{ d.added }}</span><span class="d">−{{ d.removed }}</span></span>
+  </div>
+  <div class="diff-files"><div><span class="tag l">−</span>{{ b.left_title }}</div><div><span class="tag r">+</span>{{ b.right_title }}</div></div>
+  {%- if d.identical %}
+  <div class="diff-cap">{{ S.identical }}</div>
+  {%- else %}
+  <div class="diff-body"><table>
+  {%- if vm.mode == 'split' %}
+    <colgroup><col style="width:46px"><col><col style="width:46px"><col></colgroup>
+    <tbody>
+    {%- for r in vm.rows %}
+      {%- if r.k == 'skip' %}<tr class="skip"><td colspan="4">{{ S.lines_hidden.format(n=r.n) if r.n else S.hunk }}</td></tr>
+      {%- elif r.k == 'eq' %}<tr><td class="ln">{{ r.ln }}</td><td class="code code-l">{{ r.l }}</td><td class="ln">{{ r.rn }}</td><td class="code">{{ r.r }}</td></tr>
+      {%- elif r.k == 'chg' %}<tr class="chg"><td class="ln del">{{ r.ln }}</td><td class="code code-l del">{{ r.l }}</td><td class="ln add">{{ r.rn }}</td><td class="code add">{{ r.r }}</td></tr>
+      {%- elif r.k == 'del' %}<tr class="d"><td class="ln del">{{ r.ln }}</td><td class="code code-l del">{{ r.l }}</td><td class="ln"></td><td class="code empty"></td></tr>
+      {%- else %}<tr class="a"><td class="ln"></td><td class="code code-l empty"></td><td class="ln add">{{ r.rn }}</td><td class="code add">{{ r.r }}</td></tr>
+      {%- endif %}
+    {%- endfor %}
+    </tbody>
+  {%- else %}
+    <colgroup><col style="width:46px"><col style="width:46px"><col style="width:20px"><col></colgroup>
+    <tbody>
+    {%- for r in vm.rows %}
+      {%- if r.k == 'skip' %}<tr class="skip"><td colspan="4">{{ S.lines_hidden.format(n=r.n) if r.n else S.hunk }}</td></tr>
+      {%- else %}<tr class="{{ r.k }}"><td class="ln{% if r.k != 'eq' %} {{ r.k }}{% endif %}">{{ r.ln if r.ln }}</td><td class="ln{% if r.k != 'eq' %} {{ r.k }}{% endif %}">{{ r.rn if r.rn }}</td><td class="sg code">{{ r.sg }}</td><td class="code">{{ r.t }}</td></tr>
+      {%- endif %}
+    {%- endfor %}
+    </tbody>
+  {%- endif %}
+  </table></div>
+  {%- endif %}
+  {%- if b.caption %}<div class="diff-cap">{{ b.caption|mdi }}</div>{% endif %}
+</div>
+{%- elif b.type == 'compare' -%}
+<div class="blk cmp {{ vm.cls }}">
+  {%- if b.title %}<div class="blk-title">{{ b.title|mdi }}</div>{% endif %}
+  <div class="cmp-sum">
+    <div class="cmp-chip"><span class="n">{{ '%g'|format(b.match_rate) }}%</span><span class="l">{{ S.match_rate }}<br>{{ b.total }} {{ S.total_items }}</span></div>
+    {%- for st in vm.order %}
+    <div class="cmp-chip"><span class="n">{{ b.counts[st] }}</span><span class="l">{{ badge(b.labels[st], {'same':'good','similar':'warn','diff':'warn','only_left':'crit','only_right':'info'}[st]) }}</span></div>
+    {%- endfor %}
+  </div>
+  <div class="cmp-bar" aria-hidden="true">{% for st in vm.order %}<span class="x-{{ {'same':'good','similar':'warn','diff':'diff','only_left':'crit','only_right':'info'}[st] }}" style="flex:{{ b.counts[st] }}"></span>{% endfor %}</div>
+  <div class="tbl-wrap"><table class="tbl compact" data-sortable>
+    <thead><tr>{% if b.mode == 'rows' %}<th>{{ b.labels['item'] }}</th>{% else %}<th class="a-right idx">#</th>{% endif %}<th>{{ b.left_title }}</th><th>{{ b.right_title }}</th><th>{{ b.labels['result'] }}</th></tr></thead>
+    <tbody>
+    {%- for r in b.rows %}
+      <tr class="r-{{ r.status }}">
+        {%- if b.mode == 'rows' %}<td><strong>{{ r.item|mdi }}</strong></td>{% else %}<td class="a-right num idx">{{ loop.index }}</td>{% endif %}
+        <td class="side v{% if r.left is none %} miss{% endif %}">{{ r.left|mdi if r.left is not none else '—' }}</td>
+        <td class="side v{% if r.right is none %} miss{% endif %}">{{ r.right|mdi if r.right is not none else '—' }}</td>
+        <td class="st">{{ badge(r.label, r.tone) }}{% if r.hint %}<span class="hint">{{ r.hint|mdi }}</span>{% endif %}</td>
+      </tr>
+    {%- endfor %}
+    </tbody>
+  </table></div>
+  {%- if b.caption %}<p class="tbl-cap">{{ b.caption|mdi }}</p>{% endif %}
+</div>
+{%- elif b.type == 'relations' -%}
+<figure class="blk card rel {{ vm.cls }}">
+  {%- if b.title or vm.fig_label %}<div class="ch-head"><div class="ch-titles">{% if vm.fig_label %}<span class="fig-n">{{ vm.fig_label }}</span>{% endif %}{% if b.title %}<span class="ch-title">{{ b.title|mdi }}</span>{% endif %}</div></div>{% endif %}
+  <div class="plot">{{ vm.svg }}</div>
+  {%- if b.caption %}<p class="ch-cap">{{ b.caption|mdi }}</p>{% endif %}
+</figure>
+{%- elif b.type == 'decision' -%}
+<section class="blk dec {{ vm.cls }}">
+  <div class="dec-head">
+    <div class="dec-kicker"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8v3.4M8 10.8v3.4M3.2 8H1.8M14.2 8h-1.4"/><circle cx="8" cy="8" r="3.2"/></svg>{{ S.decision }}</div>
+    {%- if b.question %}<h3 class="dec-q">{{ b.question|mdi }}</h3>{% endif %}
+    {%- if b.approver or b.deadline or b.requester or b.impact %}
+    <div class="dec-meta">
+      {%- if b.approver %}<span>{{ S.approver }}<b>{{ b.approver }}</b></span>{% endif %}
+      {%- if b.deadline %}<span>{{ S.deadline }}<b>{{ b.deadline }}</b></span>{% endif %}
+      {%- if b.requester %}<span>{{ S.requester }}<b>{{ b.requester }}</b></span>{% endif %}
+      {%- if b.impact %}<span>{{ S.impact }}<b>{{ b.impact|mdi }}</b></span>{% endif %}
+    </div>
+    {%- endif %}
+  </div>
+  <div class="dec-body">
+    {%- if b.context %}<div class="dec-ctx md">{{ b.context|md }}</div>{% endif %}
+    {%- if b.options %}
+    <div class="dec-opts" style="--cols:{{ b.cols }}">
+    {%- for o in b.options %}
+      <div class="opt{% if o.recommended %} rec{% endif %}">
+        <div class="opt-h"><span class="opt-k">{{ o.key }}</span><span class="opt-n">{{ o.name|mdi }}</span>{% if o.recommended %}<span class="opt-rec">{{ S.recommended }}</span>{% endif %}</div>
+        {%- if o.summary %}<div class="opt-s">{{ o.summary|mdi }}</div>{% endif %}
+        {%- if o.pros or o.cons %}<ul class="opt-pc">{% for p in o.pros %}<li class="pro">{{ p|mdi }}</li>{% endfor %}{% for c in o.cons %}<li class="con">{{ c|mdi }}</li>{% endfor %}</ul>{% endif %}
+        {%- if o.facts %}<dl class="opt-facts">{% for f in o.facts %}<dt>{{ f.label }}</dt><dd>{{ f.value|mdi }}</dd>{% endfor %}</dl>{% endif %}
+      </div>
+    {%- endfor %}
+    </div>
+    {%- endif %}
+    {%- if b.recommendation %}<div class="dec-rec"><div class="h">{{ S.recommendation }}</div><div class="md">{{ b.recommendation|md }}</div></div>{% endif %}
+  </div>
+</section>
+{%- elif b.type == 'questions' -%}
+<div class="blk questions {{ vm.cls }}">
+  {%- if b.title %}<div class="blk-title">{{ b.title|mdi }}</div>{% endif %}
+  <ol class="qs">
+  {%- for q in b['items'] %}
+    <li class="q">
+      <div class="q-n">Q{{ loop.index }}</div>
+      <div class="q-b">
+        <div class="q-top"><div class="q-t">{{ q.question|mdi }}</div><div class="q-tags">{% if q.prio %}{{ badge(q.prio, q.prio_tone) }}{% endif %}{% if q.status %}{{ badge(q.status, q.status_tone) }}{% endif %}</div></div>
+        {%- if q.context %}<div class="q-ctx">{{ q.context|mdi }}</div>{% endif %}
+        {%- if q.to or q.due or q.category %}<div class="q-meta">{% if q.category %}<span>#{{ q.category }}</span>{% endif %}{% if q.to %}<span>{{ S.to }} · {{ q.to }}</span>{% endif %}{% if q.due %}<span>{{ S.due }} · {{ q.due }}</span>{% endif %}</div>{% endif %}
+        {%- if q.answer %}<div class="q-ans"><div class="h">{{ S.answer }}</div>{{ q.answer|mdi }}</div>
+        {%- elif b.answer_slot %}<div class="q-ans empty"><div class="h">{{ S.answer }}</div></div>{% endif %}
+      </div>
+    </li>
+  {%- endfor %}
+  </ol>
+</div>
+{%- elif b.type == 'divider' -%}
+<hr class="blk divider w-full">
+{%- endif -%}
+{%- endmacro -%}
+<!DOCTYPE html>
+<html lang="{{ r.language }}" data-template="{{ r.template }}" data-theme="{{ r.color_mode }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="clean-html-report {{ version }}">
+<title>{{ r.title }}</title>
+<style>
+{{ font_css }}
+{{ css }}
+:root{--accent:{{ accent }};--accent-ink:{{ accent_ink }};--accent-text:{{ accent_text }};}
+[data-theme="dark"]{--accent-text:{{ accent_dark_text }};}
+</style>
+</head>
+<body>
+<div class="toolbar no-print"><button type="button" class="tb-btn" data-action="print">{{ S.print }}</button></div>
+<div class="page{% if r.toc_mode == 'sidebar' %} with-side{% endif %}">
+  <header class="rh">
+    <div class="rh-inner">
+      {%- if r.organization or r.status %}
+      <div class="rh-top">
+        {% if r.organization %}<span class="rh-eyebrow">{{ r.organization }}</span>{% endif %}
+        {% if r.status %}<span class="rh-status">{{ badge(r.status, status_of(r.status) or 'info') }}</span>{% endif %}
+      </div>
+      {%- endif %}
+      <h1 class="rh-title">{{ r.title }}</h1>
+      {%- if r.subtitle %}<p class="rh-sub">{{ r.subtitle|mdi }}</p>{% endif %}
+      {%- if r.headline %}<p class="rh-headline">{{ r.headline|mdi }}</p>{% endif %}
+      {%- set facts = [] %}
+      {%- if r.author %}{% set _ = facts.append((S.author, r.author)) %}{% endif %}
+      {%- if r.date %}{% set _ = facts.append((S.date, r.date)) %}{% endif %}
+      {%- if r.period %}{% set _ = facts.append((S.period, r.period)) %}{% endif %}
+      {%- if r.version %}{% set _ = facts.append((S.version, r.version)) %}{% endif %}
+      {%- for m in r.meta %}{% set _ = facts.append((m.label, m.value)) %}{% endfor %}
+      {%- if facts %}
+      <dl class="rh-facts">{% for k, v in facts %}<div><dt>{{ k }}</dt><dd>{{ v|mdp }}</dd></div>{% endfor %}</dl>
+      {%- endif %}
+      {%- if r.tags or r.template == 'editorial' %}
+      <div class="rh-foot">
+        {%- if r.tags %}<ul class="rh-tags">{% for t in r.tags %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
+        {%- if r.template == 'editorial' %}<span class="rh-rt">{{ reading_time }}</span>{% endif %}
+      </div>
+      {%- endif %}
+    </div>
+  </header>
+  <div class="layout{% if r.toc_mode == 'sidebar' %} has-side{% endif %}">
+    {%- if r.toc_mode == 'sidebar' %}
+    <aside class="toc toc-side no-print"><nav aria-label="{{ S.toc }}"><div class="toc-h">{{ S.toc }}</div>
+      <ol>{% for t in r.toc %}<li class="l{{ t.level }}"><a href="#{{ t.id }}">{% if t.num %}<span class="num">{{ t.num }}</span>{% endif %}{{ t.text|mdi }}</a></li>{% endfor %}</ol>
+    </nav></aside>
+    {%- endif %}
+    <main class="content">
+      {%- if r.summary %}
+      <section class="summary"><h2 class="summary-h">{{ S.summary }}</h2><div class="md">{{ r.summary|md }}</div></section>
+      {%- endif %}
+      {%- if r.toc_mode == 'inline' %}
+      <nav class="toc toc-inline" aria-label="{{ S.toc }}"><div class="toc-h">{{ S.toc }}</div>
+        <ol>{% for t in r.toc %}<li class="l{{ t.level }}"><a href="#{{ t.id }}">{% if t.num %}<span class="num">{{ t.num }}</span>{% endif %}{{ t.text|mdi }}</a></li>{% endfor %}</ol>
+      </nav>
+      {%- endif %}
+      <div class="blocks">
+{% for vm in blocks %}
+{{ render_block(vm) }}
+{% endfor %}
+      </div>
+    </main>
+  </div>
+  <footer class="rf">
+    {%- if r.footer %}<div class="rf-note">{{ r.footer|mdi }}</div>{% endif %}
+    <div class="rf-gen">{{ S.generated }} · {{ generated_at }}</div>
+  </footer>
+</div>
+<div id="tt" class="tt" role="tooltip" hidden></div>
+<script>
+{{ js }}
+</script>
+{%- if source_json %}
+<script type="application/json" id="report-source">{{ source_json }}</script>
+{%- endif %}
+</body>
+</html>

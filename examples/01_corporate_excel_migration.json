@@ -1,0 +1,86 @@
+{
+  "title": "판매 데이터 이관 사전 점검",
+  "subtitle": "sales_migration.xlsx 시트 연관관계 · 참조 무결성 · AS-IS/TO-BE 컬럼 대조 · 이관 방식 결정 요청",
+  "template": "corporate",
+  "organization": "데이터플랫폼팀",
+  "author": "리포트 에이전트",
+  "version": "v0.3",
+  "status": "검토중",
+  "meta": {
+    "대상 파일": "sales_migration.xlsx",
+    "시트": "6개 (코드성 2개 포함)",
+    "데이터 기준일": "2026-09-30",
+    "요청 부서": "영업기획팀"
+  },
+  "headline": "데이터는 이관 가능한 구조입니다. 다만 고아 주문 처리 기준과 이관 방식, 두 가지를 10/15까지 정해야 일정이 지켜집니다.",
+  "summary": [
+    "시트 6개 중 5개가 **고객ID · 상품코드 · 등급코드 · 카테고리코드** 4개 키로 연결됩니다. 연결 구조는 단순한 스타형입니다.",
+    "주문내역의 고객ID 중 **고객마스터에 없는 ID**가 있어 고아 주문으로 분류됩니다. 이관 전에 처리 기준이 필요합니다.",
+    "TO-BE 고객 스키마와 컬럼명이 자동으로 맞는 항목은 11개 중 3개입니다. 나머지는 매핑 규칙으로 해결할 수 있고, 신규 컬럼 2개는 원천 데이터가 없습니다.",
+    "**이관 방식(일괄 vs 단계)** 결정이 10/15까지 필요합니다."
+  ],
+  "blocks": [
+    {"type": "heading", "text": "데이터 구조 개요", "lead": "6개 시트 중 5개가 4개 키로 묶인 스타형 구조라, 이관 순서는 코드 → 마스터 → 주문으로 정해집니다."},
+    {"type": "excel_profile", "source": "data/sales_migration.xlsx", "include": ["kpi", "relations", "overview"]},
+
+    {"type": "heading", "text": "참조 무결성 점검", "lead": "주문내역에는 고객마스터에 없는 고객ID가 있어, 그대로 적재하면 FK 제약으로 실패합니다."},
+    {"type": "compare", "title": "주문내역.고객ID ↔ 고객마스터.고객ID (불일치 값만 표시)",
+     "left": {"title": "주문내역", "source": "data/sales_migration.xlsx", "sheet": "주문내역", "column": "고객ID", "values": true},
+     "right": {"title": "고객마스터", "source": "data/sales_migration.xlsx", "sheet": "고객마스터", "column": "고객ID", "values": true},
+     "only_differences": true,
+     "caption": "‘주문내역에만’ = 고객마스터에 없는 고객의 주문(고아 주문). ‘고객마스터에만’ = 기간 내 주문이 없는 고객."},
+    {"type": "callout", "variant": "warning", "title": "고아 주문 처리 기준 필요",
+     "text": "고아 주문은 TO-BE의 FK 제약 때문에 **적재에 실패**합니다. 다음 중 하나를 정해야 합니다.\n1. 더미 고객(`CU99999`)으로 연결\n2. 별도 예외 테이블로 분리\n3. 이관 대상에서 제외"},
+
+    {"type": "heading", "text": "AS-IS / TO-BE 고객 컬럼 대조", "lead": "11개 중 3개만 이름이 그대로 맞습니다. 나머지는 매핑 규칙으로 풀리지만, 신규 컬럼 2개는 원천 데이터가 없습니다."},
+    {"type": "compare", "title": "컬럼명 자동 대조",
+     "left": {"title": "AS-IS 고객마스터", "source": "data/sales_migration.xlsx", "sheet": "고객마스터"},
+     "right": {"title": "TO-BE 고객", "source": "data/sales_migration.xlsx", "sheet": "TO-BE_고객"}},
+    {"type": "compare", "title": "컬럼 매핑 규칙(안)", "left_title": "AS-IS", "right_title": "TO-BE",
+     "rows": [
+       {"item": "고객 식별자", "asis": "고객ID", "tobe": "고객_ID", "note": "명칭만 변경"},
+       {"item": "고객명", "asis": "고객명", "tobe": "고객명"},
+       {"item": "등급", "asis": "등급코드 (G1~G4)", "tobe": "회원등급 (명칭)", "note": "코드_등급 시트로 코드→명 변환"},
+       {"item": "지역", "asis": "지역 (한글명)", "tobe": "지역코드", "note": "행정구역 코드표 매핑 필요"},
+       {"item": "가입일", "asis": "가입일", "tobe": "가입일자", "note": "형식 동일(YYYY-MM-DD)"},
+       {"item": "연락처", "asis": "전화번호", "tobe": "휴대폰번호", "note": "하이픈 제거"},
+       {"item": "마케팅 동의", "asis": null, "tobe": "마케팅동의여부", "note": "원천 없음 → 기본값 N"},
+       {"item": "탈퇴 여부", "asis": null, "tobe": "탈퇴여부", "note": "원천 없음 → 기본값 N"}
+     ]},
+
+    {"type": "heading", "text": "이관 준비 현황", "lead": "스키마 매핑은 거의 끝났고, 지역 코드표 확보가 가장 늦습니다."},
+    {"type": "progress", "title": "작업별 진척", "width": "half", "items": [
+      {"label": "스키마 매핑", "value": 6, "max": 8, "unit": "건"},
+      {"label": "코드 변환 규칙", "value": 2, "max": 4, "unit": "건", "status": "warning"},
+      {"label": "검증 쿼리 작성", "value": 35}
+    ]},
+    {"type": "table", "title": "주요 이슈", "width": "half", "columns": ["이슈", "상태", "담당"], "rows": [
+      ["고아 주문 처리 기준", "검토중", "영업기획"],
+      ["지역 코드표 확보", "지연", "데이터팀"],
+      ["등급 코드→명 변환", "완료", "데이터팀"],
+      ["전화번호 정제", "진행중", "데이터팀"]
+    ]},
+
+    {"type": "heading", "text": "의사결정 요청", "lead": "운영 중단을 허용할 수 없다면 단계 이관이 유일한 선택입니다."},
+    {"type": "decision", "question": "이관 방식을 결정해 주세요",
+     "approver": "영업기획팀장", "deadline": "2026-10-15 (수)", "requester": "데이터플랫폼팀",
+     "impact": "결정이 1주 늦어지면 오픈 일정도 1주 늦어집니다",
+     "context": "고아 주문 처리와 코드 변환이 끝나야 적재 검증을 시작할 수 있습니다. 두 안 모두 기술적으로 가능하고, **운영 중단 허용 여부**에 따라 달라집니다.",
+     "options": [
+       {"name": "일괄 이관 (빅뱅)", "summary": "주말 1회 작업으로 전체 데이터를 이관합니다.",
+        "pros": ["일정이 짧음 (총 3주)", "이중 운영 없음"], "cons": ["서비스 중단 약 6시간", "실패 시 전체 롤백"],
+        "cost": "1.2억", "duration": "3주", "risk": "중"},
+       {"name": "단계 이관 (도메인별)", "summary": "코드 → 고객 → 상품 → 주문 순으로 4회 나눠서 이관합니다.",
+        "pros": ["무중단", "단계마다 검증하고 롤백 가능"], "cons": ["동기화 배치 추가 개발", "일정 +2주"],
+        "cost": "1.5억", "duration": "5주", "risk": "하", "recommended": true}
+     ],
+     "recommendation": "주문 데이터가 매출 정산과 바로 연결되므로 **B안(단계 이관)**을 권장합니다. 추가 비용 0.3억은 장애 1회 기회비용(추정 0.8억)보다 작습니다."},
+
+    {"type": "questions", "title": "현업 확인이 필요한 사항", "items": [
+      {"question": "고아 주문을 이관 대상에 포함하나요?", "context": "고객마스터에 없는 고객ID의 주문. 정산 대상 여부에 따라 처리가 달라집니다.", "to": "영업기획팀", "priority": "high", "due": "10/10"},
+      {"question": "지역 정보의 기준 코드표는 어느 것인가요?", "context": "행정표준코드와 사내 영업권역 코드 중 선택이 필요합니다.", "to": "데이터거버넌스", "priority": "medium"},
+      {"question": "탈퇴 고객 데이터도 이관하나요?", "to": "개인정보보호 담당", "priority": "medium", "answer": "보존 기한(5년)이 지나지 않은 고객만 이관합니다. (9/28 회의)", "status": "완료"}
+    ]}
+  ],
+  "footer": "사내 한정 · 외부 공유 금지"
+}

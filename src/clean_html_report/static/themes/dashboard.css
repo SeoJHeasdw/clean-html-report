@@ -1,0 +1,59 @@
+/* dashboard — instrument panel. Gray canvas, white panels with a 1px border (no shadow), compact header,
+   small section labels so the numbers lead. The only template that boxes every block: panels are the grid. */
+:root{--content-w:1180px;--pad-x:32px;--bg:#f1f3f6;--paper:#ffffff;--panel-line:#e0e4e9;--row-gap:16px;--col-gap:16px;
+  --body-size:14.5px;--body-lh:1.65;--radius:10px;--rule:#c9ced6}
+[data-theme="dark"]{--bg:#0a0b0d;--paper:#131518;--surface:#131518;--surface-2:#1a1d21;--panel-line:#24282e;--rule:#3a3f47}
+.page{background:transparent}
+.rh-inner{padding:30px var(--pad-x) 0}
+.rh-top{margin-bottom:10px}
+.rh-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px}
+.rh-eyebrow::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--accent)}
+.rh-title{font-size:27px;font-weight:760;letter-spacing:-.026em;max-width:none}
+.rh-sub{font-size:14.5px;margin-top:6px;max-width:none}
+.rh-headline{margin-top:18px;padding:14px 18px;border:1px solid var(--panel-line);border-radius:var(--radius);background:var(--paper);
+  font-size:16.5px;font-weight:680;max-width:none}
+.rh-facts,.rh-headline+.rh-facts{margin-top:14px;padding:0;border:0;gap:4px 26px}
+.rh-facts>div{display:flex;gap:8px;align-items:baseline}
+.rh-facts dt{font-size:12.5px;margin:0}
+.rh-facts dd{font-size:13px;font-weight:620}
+.rh-foot{margin-top:10px}
+.rh-tags li{background:var(--paper);border:1px solid var(--panel-line)}
+.layout{padding:0 var(--pad-x) 8px}
+.summary,.toc-inline{margin-top:16px;padding:16px 20px;background:var(--paper);border:1px solid var(--panel-line);border-radius:var(--radius);
+  grid-template-columns:96px minmax(0,1fr);max-width:none}
+.summary .md{font-size:15px}
+.summary .md>ul>li,.summary .md>ol>li{margin-bottom:8px}
+.blocks{margin-top:16px;align-items:stretch}
+.chart .ch-data{margin-top:auto;padding-top:10px}
+.md,.callout,.quote,.sec,.checklist,.timeline,.questions{max-width:none}
+/* panels */
+.blk.md,.kpi-grid,.chart,.rel,.tbl-block,.timeline,.progress,.checklist,.questions,.cmp,.quote,.crd{background:var(--paper);
+  border:1px solid var(--panel-line);border-radius:var(--radius);padding:16px 18px}
+.chart,.rel{padding-top:16px}
+.quote{border-left:3px solid var(--accent)}
+.kpi-grid{padding:0;overflow:hidden}
+.kpi{padding:16px 18px}
+.kpi+.kpi{padding-left:18px;border-left-color:var(--panel-line)}
+.kpi-value{font-size:30px}
+.blk-title,.ch-title{font-size:14.5px}
+.ch-head{margin-bottom:10px}
+.tbl th{border-bottom:1px solid var(--rule);font-size:12px}
+.tbl td{padding:9px 12px}
+.tbl tr.total td{border-top:1px solid var(--rule)}
+.cl,.qs{border-top:0}
+.cl li:last-child,.q:last-child{border-bottom:0;padding-bottom:2px}
+.cl li:first-child,.q:first-child{padding-top:2px}
+.dec{border:1px solid var(--panel-line);background:var(--paper)}
+.dec-opts{border-color:var(--panel-line)}
+.opt+.opt{border-left-color:var(--panel-line)}
+/* sections are labels, not chapters */
+.sec{margin-top:14px}
+.sec.l1{padding-top:0;border-top:0}
+.sec-h.l1{font-size:16.5px;font-weight:740;letter-spacing:-.012em}
+.sec-h.l2{font-size:15px}
+.sec-h .num{display:none}
+.sec-lead{font-size:14px;margin-top:2px;max-width:none}
+.sec.l2 .sec-lead{font-size:13.5px}
+.rf{border:0;margin-top:24px;padding:12px 0 32px;justify-content:center;gap:4px 18px}
+@media (max-width:860px){.kpi+.kpi{padding-left:18px}.kpi:nth-child(odd){padding-left:18px}}
+@media print{.page{background:#fff}.blk.md,.kpi-grid,.chart,.rel,.tbl-block,.timeline,.progress,.checklist,.questions,.cmp,.crd{border-color:#d9dde3}}

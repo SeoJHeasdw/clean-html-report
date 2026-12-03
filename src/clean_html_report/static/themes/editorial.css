@@ -1,0 +1,58 @@
+/* editorial — paper. Serif display and headings (Hahmlet), a narrow text measure with figures running wider,
+   contents in the margin, booktabs tables. White paper, not cream. */
+:root{--content-w:860px;--text-w:680px;--pad-x:64px;--bg:#ffffff;--paper:#ffffff;--ink:#15171b;--rule:#15171b;
+  --font-head:var(--font-serif);--body-size:16.5px;--body-lh:1.85;--row-gap:30px;--side-w:196px;--side-gap:64px}
+.page{max-width:calc(var(--content-w) + 2 * var(--pad-x))}
+.page.with-side{max-width:calc(var(--side-w) + var(--side-gap) + var(--content-w) + 2 * var(--pad-x))}
+.rh-inner{padding-top:92px}
+.with-side .rh-inner{padding-left:calc(var(--pad-x) + var(--side-w) + var(--side-gap))}
+.rh-eyebrow{font-size:13.5px}
+.rh-title{font-size:46px;font-weight:700;line-height:1.25;letter-spacing:-.02em;max-width:17em}
+.rh-sub{font-family:var(--font-serif);font-size:20px;line-height:1.62;margin-top:16px;max-width:var(--text-w)}
+.rh-headline{font-family:var(--font-serif);font-size:21.5px;font-weight:600;line-height:1.6;letter-spacing:-.01em;border-top-width:1px;
+  max-width:var(--text-w)}
+.rh-facts{border-bottom:0;gap:10px 36px}
+.rh-tags li{background:none;border:1px solid var(--line-2);color:var(--ink-2)}
+.layout.has-side{display:grid;grid-template-columns:var(--side-w) minmax(0,var(--content-w));column-gap:var(--side-gap)}
+.toc-side{position:sticky;top:28px;align-self:start;margin-top:46px;max-height:calc(100vh - 56px);overflow:auto}
+.toc-side .toc-h{font-size:12.5px;color:var(--ink-3);font-weight:650;margin-bottom:10px}
+.toc-side a{font-size:13.5px;line-height:1.45;padding:6px 0 6px 13px;border-left:1.5px solid var(--line);color:var(--ink-2)}
+.toc-side .l2 a{padding-left:25px;font-size:12.5px}
+.toc-side a.active{border-left-color:var(--accent);color:var(--ink);font-weight:650}
+.summary{display:block;margin-top:44px}
+.summary-h{margin-bottom:10px;font-size:13px;color:var(--accent-text)}
+.summary .md{font-family:var(--font-serif);font-size:18.5px;line-height:1.8}
+.summary .md>ul>li::before,.summary .md>ol>li::before{top:.74em;width:6px;height:6px}
+.blocks{margin-top:52px}
+.sec{margin-top:30px;max-width:none}
+.sec-h,.sec-lead{max-width:var(--text-w)}
+.sec.l1{border-top:1px solid var(--rule);padding-top:22px}
+.sec-h.l1{font-size:30px;font-weight:700;letter-spacing:-.02em}
+.sec-h.l2{font-size:21px;font-weight:650}
+.sec-h.l3{font-size:17px;font-weight:650}
+.sec-lead{font-family:var(--font-serif);font-size:18.5px;line-height:1.65;margin-top:12px}
+.md p{margin-bottom:1.05em}
+.blk-title,.ch-title{font-family:var(--font-serif);font-weight:650;font-size:17px}
+/* booktabs */
+.tbl{border-top:1.5px solid var(--rule);border-bottom:1.5px solid var(--rule)}
+.tbl th{color:var(--ink);font-size:13px;border-bottom:1px solid var(--rule);padding-top:10px}
+.tbl td{border-bottom:0;padding-top:8px;padding-bottom:8px}
+.tbl tbody tr:first-child td{padding-top:12px}
+.tbl tbody tr:last-child td{padding-bottom:12px}
+.tbl tr.total td{border-top:1px solid var(--rule)}
+.chart,.rel{border-top:1.5px solid var(--rule);padding-top:14px}
+.quote{border-left:0;padding:6px 0 4px}
+.quote blockquote{font-family:var(--font-serif);font-size:24px;line-height:1.6;font-weight:500}
+.quote blockquote::before{content:"\201C";display:block;font-family:var(--font-serif);font-size:56px;line-height:.5;color:var(--accent);
+  margin-bottom:0;height:.42em}
+.crd{border:0;border-top:1.5px solid var(--rule);border-radius:0;padding:14px 2px 0;background:none}
+.crd-title{font-family:var(--font-serif);font-size:18px;font-weight:650}
+.dec-q{font-family:var(--font-serif);font-weight:700}
+.rf{margin-top:72px}
+.with-side .rf{margin-left:calc(var(--pad-x) + var(--side-w) + var(--side-gap));padding-left:0}
+@media (max-width:1180px){
+  .page.with-side{max-width:calc(var(--content-w) + 2 * var(--pad-x))}
+  .layout.has-side{display:block}.toc-side{display:none}
+  .with-side .rh-inner{padding-left:var(--pad-x)}.with-side .rf{margin-left:var(--pad-x)}
+}
+@media (max-width:860px){.rh-inner{padding-top:48px}.rh-title{font-size:32px}.sec-h.l1{font-size:25px}}
